@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>URL Сканер</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        input { padding: 10px; width: 300px; }
+        button { padding: 10px; cursor: pointer; }
+        #result { margin-top: 20px; padding: 20px; border-radius: 5px; }
+        .safe { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .error { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+    </style>
+</head>
+<body>
+    <h1>🛡️ Проверка ссылок на безопасность</h1>
+    
+    <input type="text" id="urlInput" placeholder="Введите ссылку (https://...)">
+    <button onclick="checkUrl()">Проверить</button>
+
+    <div id="result"></div>
+
+    <script>
+        async function checkUrl() {
+            const url = document.getElementById('urlInput').value;
+            const resultDiv = document.getElementById('result');
+
+            resultDiv.className = '';
+            resultDiv.innerHTML = '⏳ Проверяем...';
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDiv.className = 'error';
+                    resultDiv.innerHTML = `❌ Ошибка: ${data.error}`;
+                } else if (data.is_safe) {
+                    resultDiv.className = 'safe';
+                    resultDiv.innerHTML = `✅ Безопасно! Оценка: ${data.score || 10}/10<br>${data.details || ''}`;
+                } else {
+                    resultDiv.className = 'danger';
+                    resultDiv.innerHTML = `⚠️ Опасно! Оценка: ${data.score || 0}/10<br>Детали: ${JSON.stringify(data.details)}`;
+                }
+            } catch (err) {
+                resultDiv.className = 'error';
+                resultDiv.innerHTML = `🔥 Ошибка соединения: ${err.message}`;
+            }
+        }
+    </script>
+</body>
+</html>
